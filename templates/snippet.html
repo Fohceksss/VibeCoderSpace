@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto pb-10">
+    <div class="mb-6">
+        <a href="/" class="text-sm text-slate-500 hover:text-indigo-400 flex items-center gap-1 mb-4 transition-colors">
+            <i data-feather="arrow-left" class="w-4 h-4"></i> Повернутися до стрічки
+        </a>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl mb-8">
+
+        <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-indigo-500/10 flex items-center justify-center text-indigo-400">
+                    <i data-feather="file-text" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-white tracking-tight">{{ snippet.title }}</h2>
+                    <p class="text-xs text-slate-500">
+                        Автор: <span class="text-indigo-400">{{ snippet.author.username }}</span> •
+                        {{ snippet.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <form action="/snippet/{{ snippet.id }}/like" method="post">
+                    <button type="submit" class="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all
+                        {% if is_liked %}
+                            bg-pink-500/10 border-pink-500/50 text-pink-500 hover:bg-pink-500/20
+                        {% else %}
+                            bg-slate-800 border-slate-700 text-slate-400 hover:text-pink-400 hover:border-pink-400/50
+                        {% endif %}">
+                        <i data-feather="heart" class="w-4 h-4 {% if is_liked %}fill-current{% endif %}"></i>
+                        <span class="font-bold">{{ likes_count }}</span>
+                    </button>
+                </form>
+
+                <button onclick="runCode()" id="runBtn" class="flex items-center gap-2 px-6 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-green-900/20 active:scale-95 border border-green-500/50">
+                    <i data-feather="play" class="w-4 h-4 fill-current"></i>
+                    RUN
+                </button>
+            </div>
+        </div>
+
+        <input type="hidden" id="codeContent" value="{{ snippet.code }}">
+        <input type="hidden" id="codeLang" value="{{ snippet.language }}">
+
+        <div class="relative group">
+            <pre class="m-0"><code class="language-{{ snippet.language }} p-6 text-sm leading-relaxed min-h-[200px] block font-mono" style="background: #0f172a;">{{ snippet.code }}</code></pre>
+            <button onclick="copyToClipboard()" class="absolute top-4 right-4 p-2 bg-slate-700/50 hover:bg-indigo-600 text-slate-300 hover:text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm">
+                <i data-feather="copy" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <div class="border-t border-slate-800 bg-black p-4 font-mono text-sm">
+            <div class="flex items-center gap-2 text-slate-500 text-xs uppercase font-bold tracking-widest mb-2 select-none">
+                <i data-feather="terminal" class="w-3 h-3"></i> Console Output
+            </div>
+            <div id="output" class="text-slate-300 whitespace-pre-wrap min-h-[60px] pl-2 border-l-2 border-slate-800">
+                Waiting for execution... Click "RUN" to start.
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto">
+        <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+            <i data-feather="message-circle" class="w-5 h-5 text-indigo-400"></i>
+            Коментарі ({{ snippet.comments|length }})
+        </h3>
+
+        <div class="space-y-4 mb-8">
+            {% for comment in snippet.comments %}
+            <div class="bg-slate-800/50 border border-slate-700/50 rounded-xl p-4 flex gap-4">
+                <div class="w-10 h-10 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center text-sm font-bold text-slate-300">
+                    {{ comment.author.username[:2].upper() }}
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="font-bold text-white text-sm">{{ comment.author.username }}</span>
+                        <span class="text-xs text-slate-500">{{ comment.created_at.strftime('%d %b %H:%M') }}</span>
+                    </div>
+                    <p class="text-slate-300 text-sm">{{ comment.content }}</p>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-slate-500 italic">Поки що коментарів немає. Будьте першим!</p>
+            {% endfor %}
+        </div>
+
+        {% if user %}
+        <form action="/snippet/{{ snippet.id }}/comment" method="post" class="bg-slate-900 border border-slate-700 rounded-xl p-4">
+            <div class="flex gap-4">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex-shrink-0 flex items-center justify-center text-sm font-bold text-white">
+                    {{ user.username[:2].upper() }}
+                </div>
+                <div class="flex-1">
+                    <textarea name="content" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" placeholder="Напишіть коментар..." required></textarea>
+                    <div class="flex justify-end mt-2">
+                        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-lg transition-colors">
+                            Відправити
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+        {% else %}
+        <div class="p-4 bg-slate-800/30 border border-slate-700/50 rounded-xl text-center">
+            <p class="text-slate-400 text-sm">
+                <a href="/login" class="text-indigo-400 hover:underline">Увійдіть</a>, щоб залишити коментар.
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="/static/script.js"></script>
+<script>
+    feather.replace();
+    function copyToClipboard() {
+        const code = document.getElementById('codeContent').value;
+        navigator.clipboard.writeText(code);
+    }
+</script>
+{% endblock %}
