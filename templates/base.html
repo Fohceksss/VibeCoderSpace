@@ -29,8 +29,8 @@
                 </a>
             </div>
 
-            <nav class="flex-1 px-4 space-y-2 overflow-y-auto">
-                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4 px-2 mt-4">Меню</div>
+            <nav class="flex-1 px-4 space-y-1 overflow-y-auto">
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3 px-2 mt-2">Меню</div>
 
                 <a href="/" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
                     <i data-feather="grid" class="w-5 h-5 text-slate-500 group-hover:text-indigo-400 transition-colors"></i>
@@ -41,6 +41,16 @@
                     <a href="/create" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
                         <i data-feather="plus-square" class="w-5 h-5 text-slate-500 group-hover:text-indigo-400 transition-colors"></i>
                         <span>Створити сніпет</span>
+                    </a>
+
+                    <a href="/saved" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
+                        <i data-feather="bookmark" class="w-5 h-5 text-slate-500 group-hover:text-amber-400 transition-colors"></i>
+                        <span>Збережені</span>
+                    </a>
+
+                    <a href="/messages" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-all group">
+                        <i data-feather="message-square" class="w-5 h-5 text-slate-500 group-hover:text-indigo-400 transition-colors"></i>
+                        <span>Повідомлення</span>
                     </a>
                 {% endif %}
             </nav>

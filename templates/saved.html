@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex justify-between items-end mb-8 border-b border-slate-800 pb-6">
+    <div>
+        <h2 class="text-3xl font-bold text-white tracking-tight">Збережені</h2>
+        <p class="text-slate-400 mt-1">Сніпети, які ти відклав на потім</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for snippet in snippets %}
+    <div class="group relative flex flex-col justify-between h-full bg-slate-800/30 backdrop-blur-md border border-slate-700/50 rounded-2xl p-6 hover:border-amber-500/50 hover:bg-slate-800/60 transition-all duration-300 hover:shadow-2xl hover:shadow-amber-500/10">
+        <div>
+            <div class="flex justify-between items-start mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500/20 to-orange-500/20 border border-white/5 flex items-center justify-center text-sm font-bold text-amber-300">
+                        {{ snippet.author.username[:2].upper() }}
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-100 group-hover:text-amber-400 transition-colors leading-tight">
+                            <a href="/snippet/{{ snippet.id }}" class="focus:outline-none">
+                                <span class="absolute inset-0"></span>{{ snippet.title }}
+                            </a>
+                        </h3>
+                        <p class="text-xs text-slate-500 font-medium">
+                            {{ snippet.author.username }} • {{ snippet.created_at.strftime('%d %b') }}
+                        </p>
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700/50 text-slate-300 border border-slate-600/50 uppercase tracking-wide">
+                    {{ snippet.language }}
+                </span>
+            </div>
+
+            <div class="relative bg-slate-950 rounded-xl p-4 border border-slate-800/80 font-mono text-xs text-slate-400 overflow-hidden h-32 opacity-70 group-hover:opacity-100 transition-opacity">
+                {{ snippet.code[:200] }}...
+                <div class="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-slate-950 to-transparent"></div>
+            </div>
+        </div>
+
+        <div class="mt-5 flex items-center gap-4 text-slate-500 text-sm border-t border-slate-700/50 pt-4">
+            <div class="flex items-center gap-1.5">
+                <i data-feather="bookmark" class="w-4 h-4 text-amber-400 fill-current"></i>
+                <span class="text-amber-400/70 text-xs">Збережено</span>
+            </div>
+            <div class="flex items-center gap-1.5 ml-auto">
+                <i data-feather="heart" class="w-4 h-4"></i>
+                <span>{{ snippet.likes|length }}</span>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-span-full py-20 text-center border-2 border-dashed border-slate-800 rounded-2xl">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-800/50 text-slate-600 mb-4">
+            <i data-feather="bookmark" class="w-8 h-8"></i>
+        </div>
+        <p class="text-slate-400 text-lg">Нічого не збережено.</p>
+        <p class="text-slate-500 text-sm">Натисни <span class="text-amber-400">Зберегти</span> на будь-якому сніпеті.</p>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

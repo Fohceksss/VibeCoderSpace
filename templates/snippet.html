@@ -17,24 +17,34 @@
                 <div>
                     <h2 class="text-xl font-bold text-white tracking-tight">{{ snippet.title }}</h2>
                     <p class="text-xs text-slate-500">
-                        Автор: <span class="text-indigo-400">{{ snippet.author.username }}</span> •
+                        Автор: <a href="/messages/{{ snippet.author.username }}" class="text-indigo-400 hover:underline">{{ snippet.author.username }}</a> •
                         {{ snippet.created_at.strftime('%Y-%m-%d %H:%M') }}
                     </p>
                 </div>
             </div>
 
             <div class="flex items-center gap-3">
-                <form action="/snippet/{{ snippet.id }}/like" method="post">
-                    <button type="submit" class="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all
-                        {% if is_liked %}
-                            bg-pink-500/10 border-pink-500/50 text-pink-500 hover:bg-pink-500/20
-                        {% else %}
-                            bg-slate-800 border-slate-700 text-slate-400 hover:text-pink-400 hover:border-pink-400/50
-                        {% endif %}">
-                        <i data-feather="heart" class="w-4 h-4 {% if is_liked %}fill-current{% endif %}"></i>
-                        <span class="font-bold">{{ likes_count }}</span>
-                    </button>
-                </form>
+                {% if user %}
+                <button id="likeBtn" onclick="toggleLike({{ snippet.id }})"
+                    class="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all
+                    {% if is_liked %}bg-pink-500/10 border-pink-500/50 text-pink-500{% else %}bg-slate-800 border-slate-700 text-slate-400 hover:text-pink-400 hover:border-pink-400/50{% endif %}">
+                    <i data-feather="heart" class="w-4 h-4 {% if is_liked %}fill-current{% endif %}"></i>
+                    <span id="likeCount" class="font-bold">{{ likes_count }}</span>
+                </button>
+
+                <button id="saveBtn" onclick="toggleSave({{ snippet.id }})"
+                    class="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all
+                    {% if is_saved %}bg-amber-500/10 border-amber-500/50 text-amber-400{% else %}bg-slate-800 border-slate-700 text-slate-400 hover:text-amber-400 hover:border-amber-400/50{% endif %}"
+                    title="{% if is_saved %}Видалити зі збережених{% else %}Зберегти сніпет{% endif %}">
+                    <i data-feather="bookmark" class="w-4 h-4 {% if is_saved %}fill-current{% endif %}"></i>
+                    <span class="text-sm font-medium">{% if is_saved %}Збережено{% else %}Зберегти{% endif %}</span>
+                </button>
+                {% else %}
+                <a href="/login" class="flex items-center gap-2 px-4 py-2 rounded-xl border bg-slate-800 border-slate-700 text-slate-400 hover:text-pink-400 hover:border-pink-400/50 transition-all">
+                    <i data-feather="heart" class="w-4 h-4"></i>
+                    <span class="font-bold">{{ likes_count }}</span>
+                </a>
+                {% endif %}
 
                 <button onclick="runCode()" id="runBtn" class="flex items-center gap-2 px-6 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-green-900/20 active:scale-95 border border-green-500/50">
                     <i data-feather="play" class="w-4 h-4 fill-current"></i>
@@ -117,9 +127,45 @@
 <script src="/static/script.js"></script>
 <script>
     feather.replace();
+
     function copyToClipboard() {
         const code = document.getElementById('codeContent').value;
         navigator.clipboard.writeText(code);
+    }
+
+    async function toggleLike(snippetId) {
+        const btn = document.getElementById('likeBtn');
+        const countEl = document.getElementById('likeCount');
+        const res = await fetch(`/snippet/${snippetId}/like`, { method: 'POST' });
+        if (!res.ok) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        countEl.textContent = data.count;
+        if (data.liked) {
+            btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl border transition-all bg-pink-500/10 border-pink-500/50 text-pink-500';
+            btn.querySelector('i').classList.add('fill-current');
+        } else {
+            btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-pink-400 hover:border-pink-400/50';
+            btn.querySelector('i').classList.remove('fill-current');
+        }
+        feather.replace();
+    }
+
+    async function toggleSave(snippetId) {
+        const btn = document.getElementById('saveBtn');
+        const res = await fetch(`/snippet/${snippetId}/save`, { method: 'POST' });
+        if (!res.ok) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        const label = btn.querySelector('span');
+        if (data.saved) {
+            btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl border transition-all bg-amber-500/10 border-amber-500/50 text-amber-400';
+            btn.querySelector('i').classList.add('fill-current');
+            label.textContent = 'Збережено';
+        } else {
+            btn.className = 'flex items-center gap-2 px-4 py-2 rounded-xl border transition-all bg-slate-800 border-slate-700 text-slate-400 hover:text-amber-400 hover:border-amber-400/50';
+            btn.querySelector('i').classList.remove('fill-current');
+            label.textContent = 'Зберегти';
+        }
+        feather.replace();
     }
 </script>
 {% endblock %}

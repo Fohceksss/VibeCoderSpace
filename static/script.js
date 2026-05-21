@@ -1,85 +1,139 @@
+const LANG_ID = {
+    'python':     71,
+    'javascript': 63,
+    'cpp':        54,
+    'sql':        82,
+    'bash':       46,
+};
+
 async function runCode() {
-        const runBtn = document.getElementById('runBtn');
-        const outputDiv = document.getElementById('output');
+    const runBtn     = document.getElementById('runBtn');
+    const outputDiv  = document.getElementById('output');
+    const sourceCode = document.getElementById('codeContent').value;
+    const langKey    = document.getElementById('codeLang').value;
 
-        // Отримання даних з прихованих полів
-        const sourceCode = document.getElementById('codeContent').value;
-        let language = document.getElementById('codeLang').value;
+    const languageId = LANG_ID[langKey];
+    if (!languageId) {
+        outputDiv.innerHTML = `<span class="text-yellow-400">Виконання <b>${langKey}</b> не підтримується.</span>`;
+        return;
+    }
 
-        // Адаптація назв мов для API (Piston)
-        const langMap = {
-            'python': { language: 'python', version: '3.10.0' },
-            'javascript': { language: 'javascript', version: '18.15.0' },
-            'cpp': { language: 'c++', version: '10.2.0' },
-            'sql': { language: 'sqlite3', version: '3.36.0' },
-            'bash': { language: 'bash', version: '5.2.0' }
-        };
+    runBtn.disabled = true;
+    runBtn.innerHTML = `<i data-feather="loader" class="w-4 h-4 animate-spin"></i> Виконується...`;
+    feather.replace();
+    outputDiv.innerHTML = `<span class="text-slate-500 animate-pulse">⏳ Відправляємо код...</span>`;
 
-        const config = langMap[language];
+    try {
+        const submitRes = await fetch('/run-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                source_code: sourceCode,
+                language_id: languageId,
+                stdin: '',
+            }),
+        });
 
-        if (!config) {
-            outputDiv.innerHTML = `<span class="text-yellow-500">Sorry, running ${language} is not supported in this browser environment yet.</span>`;
+        if (!submitRes.ok) {
+            const err = await submitRes.text();
+            outputDiv.innerHTML = `<span class="text-red-400">Помилка ${submitRes.status}: ${esc(err)}</span>`;
+            resetBtn(runBtn);
             return;
         }
 
-        // Ефект "Завантаження"
-        runBtn.disabled = true;
-        runBtn.innerHTML = `<i data-feather="loader" class="w-4 h-4 animate-spin"></i> RUNNING...`;
-        feather.replace();
-        outputDiv.innerHTML = `<span class="text-slate-500 animate-pulse">Compiling and executing remote container...</span>`;
-
-        try {
-            // Запит до Piston API
-            const response = await fetch('https://emkc.org/api/v2/piston/execute', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    language: config.language,
-                    version: config.version,
-                    files: [
-                        { content: sourceCode }
-                    ]
-                })
-            });
-
-            const data = await response.json();
-
-            runBtn.disabled = false;
-            runBtn.innerHTML = `<i data-feather="play" class="w-4 h-4 fill-current"></i> RUN CODE`;
-            feather.replace();
-
-            if (data.run) {
-                if (data.run.stdout) {
-                    outputDiv.innerHTML = `<span class="text-green-400">${escapeHtml(data.run.stdout)}</span>`;
-                }
-                else if (data.run.stderr) {
-                    outputDiv.innerHTML = `<span class="text-red-400">${escapeHtml(data.run.stderr)}</span>`;
-                }
-                else {
-                    outputDiv.innerHTML = `<span class="text-gray-500">Program finished with exit code ${data.run.code} (No output)</span>`;
-                }
-            } else {
-                outputDiv.innerHTML = `<span class="text-red-500">API Error: ${data.message || 'Unknown error'}</span>`;
-            }
-
-        } catch (error) {
-            runBtn.disabled = false;
-            runBtn.innerText = "RUN CODE";
-            outputDiv.innerHTML = `<span class="text-red-500">Network Error: ${error.message}</span>`;
+        const { token, error } = await submitRes.json();
+        if (error) {
+            outputDiv.innerHTML = `<span class="text-red-400">Помилка: ${esc(error)}</span>`;
+            resetBtn(runBtn);
+            return;
         }
-    }
+        if (!token) {
+            outputDiv.innerHTML = `<span class="text-red-400">Не вдалось отримати токен від Judge0.</span>`;
+            resetBtn(runBtn);
+            return;
+        }
 
-    function escapeHtml(text) {
-        return text
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
+        outputDiv.innerHTML = `<span class="text-slate-500 animate-pulse">⏳ Запускаємо код...</span>`;
 
-    function copyToClipboard() {
-        const code = document.getElementById('codeContent').value;
-        navigator.clipboard.writeText(code);
-        alert('Code copied to clipboard!');
+        let result = null;
+        for (let i = 0; i < 20; i++) {
+            await sleep(800);
+            const pollRes = await fetch(`/run-code/${token}`);
+            if (!pollRes.ok) continue;
+            const data = await pollRes.json();
+            if (data.status && data.status.id >= 3) {
+                result = data;
+                break;
+            }
+        }
+
+        resetBtn(runBtn);
+
+        if (!result) {
+            outputDiv.innerHTML = `<span class="text-yellow-400">Час очікування вийшов. Спробуйте ще раз.</span>`;
+            return;
+        }
+
+        let html = '';
+
+        if (result.compile_output && result.compile_output.trim()) {
+            html += `<span class="text-yellow-400">Помилка компіляції:\n${esc(result.compile_output)}</span>`;
+        }
+        if (result.stdout && result.stdout.trim()) {
+            html += `<span class="text-green-400">${esc(result.stdout)}</span>`;
+        }
+        if (result.stderr && result.stderr.trim()) {
+            html += `${html ? '\n' : ''}<span class="text-red-400">${esc(result.stderr)}</span>`;
+        }
+
+        if (!html) {
+            const sid = result.status?.id;
+            if (sid === 3) {
+                html = `<span class="text-slate-500">✓ Програма завершилась без виводу (exit code 0)</span>`;
+            } else if (sid === 5) {
+                html = `<span class="text-yellow-400">⏱ Перевищено час виконання</span>`;
+            } else if (sid === 6) {
+                html = `<span class="text-red-400">💥 Помилка компіляції</span>`;
+            } else {
+                html = `<span class="text-yellow-400">Статус: ${esc(result.status?.description || 'Unknown')}</span>`;
+            }
+        }
+
+        outputDiv.innerHTML = html;
+
+    } catch (err) {
+        outputDiv.innerHTML = `<span class="text-red-400">Мережева помилка: ${esc(err.message)}</span>`;
+        resetBtn(runBtn);
     }
+}
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function resetBtn(btn) {
+    btn.disabled = false;
+    btn.innerHTML = `<i data-feather="play" class="w-4 h-4 fill-current"></i> RUN`;
+    feather.replace();
+}
+
+function esc(text) {
+    if (!text) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function copyToClipboard() {
+    const code = document.getElementById('codeContent').value;
+    navigator.clipboard.writeText(code).then(() => {
+        const btn = event.currentTarget;
+        const orig = btn.innerHTML;
+        btn.innerHTML = `<i data-feather="check" class="w-4 h-4"></i>`;
+        feather.replace();
+        setTimeout(() => { btn.innerHTML = orig; feather.replace(); }, 1500);
+    });
+}
